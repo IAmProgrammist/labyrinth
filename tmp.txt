@@ -1,0 +1,185 @@
+/*oldVecX = endVector.x;
+            oldVecY = endVector.y;
+            oldVecPX = playerPosX;
+            oldVecPY = playerPosY;
+        debugpoint:
+            if (endVector.x == playerPosX && endVector.y == playerPosY)
+            {
+            }
+            else
+            {
+                while (true) {
+                    bool foundWall = false;
+                    std::pair<std::pair<float, float>, std::pair<float, float>> wall;
+                    float distMin = std::numeric_limits<float>::max();
+                    std::pair<float, float> crossPoint;
+                    for (int i = 0; i < segments.size(); i++)
+                    {
+                        struct pt A;
+                        struct pt B;
+                        struct pt C;
+                        struct pt D;
+                        A.x = segments[i].first.first;
+                        A.y = segments[i].first.second;
+                        B.x = segments[i].second.first;
+                        B.y = segments[i].second.second;
+                        C.x = playerPosX;
+                        C.y = playerPosY;
+                        D.x = endVector.x;
+                        D.y = endVector.y;
+                        if (intersect(A, B, C, D))
+                        {
+                            foundWall = true;
+                            std::pair<float, float> cross = crossVector(segments[i].first, segments[i].second, std::pair<float, float>(playerPosX, playerPosY), std::pair<float, float>(endVector.x, endVector.y));
+                            float dist = sqrt((playerPosX - cross.first) * (playerPosX - cross.first) + (playerPosY - cross.second) * (playerPosY - cross.second));
+                            if (dist < distMin)
+                            {
+                                wall = segments[i];
+                                crossPoint = cross;
+                                distMin = dist;
+                            }
+                        }
+                    }
+                    if (foundWall)
+                    {
+                        if (wall.second.first - wall.first.first == 0) {
+                            if (playerPosX > wall.first.first) {
+                                endVector.x = wall.first.first + HITBOX;
+
+                            }
+                            else {
+                                endVector.x = wall.first.first - HITBOX;
+                            }
+                        }
+                        else if (wall.second.second - wall.first.second == 0) {
+                            if (playerPosY > wall.second.second) {
+                                endVector.y = wall.second.second + HITBOX;
+                                //crossPoint.second = crossPoint.second + HITBOX;
+                            }
+                            else {
+                                endVector.y = wall.second.second - HITBOX;
+
+                                //crossPoint.second = crossPoint.second - HITBOX;
+                            }
+                        }
+                        else {
+                            if (-((wall.first.second - wall.second.second) / (wall.second.first - wall.first.first)) > 0) {
+                                //for k > 0 dont know why but this sh*t works lol 
+                                float preCount = (-(wall.first.second - wall.second.second) * playerPosX - (wall.first.first * wall.second.second - wall.second.first * wall.first.second)) / (wall.second.first - wall.first.first);
+                                if (playerPosY < preCount) {
+                                    wall.first.first += HITBOX;
+                                    wall.first.second -= HITBOX;
+                                    wall.second.first += HITBOX;
+                                    wall.second.second -= HITBOX;
+                                }
+                                else {
+                                    wall.first.first -= HITBOX;
+                                    wall.first.second += HITBOX;
+                                    wall.second.first -= HITBOX;
+                                    wall.second.second += HITBOX;
+                                }
+                            }
+                            else {
+                                float preCount = (-(wall.first.second - wall.second.second) * playerPosX - (wall.first.first * wall.second.second - wall.second.first * wall.first.second)) / (wall.second.first - wall.first.first);
+                                if (playerPosY < preCount) {
+                                    wall.first.first -= HITBOX;
+                                    wall.first.second -= HITBOX;
+                                    wall.second.first -= HITBOX;
+                                    wall.second.second -= HITBOX;
+                                }
+                                else {
+                                    wall.first.first += HITBOX;
+                                    wall.first.second += HITBOX;
+                                    wall.second.first += HITBOX;
+                                    wall.second.second += HITBOX;
+                                }
+                            }
+                            float AA = wall.first.second - wall.second.second;
+                            float BB = wall.second.first - wall.first.first;
+                            float CC = wall.first.first * wall.second.second - wall.second.first * wall.first.second;
+                            std::pair<float, float> vec(1.0f, (-AA / BB));
+                            float k1 = -1 / vec.second;
+                            float b = -k1 * endVector.x + endVector.y;
+                            float xAns = (-BB * b - CC) / (BB * k1 + AA);
+                            float yAns = k1 * xAns + b;
+                            xAns = xAns - 1 + 1;
+                            endVector.x = xAns;
+                            endVector.y = yAns;
+                        }
+                        foundWall = false;
+                        for (int i = 0; i < segments.size(); i++)
+                        {
+                            struct pt A;
+                            struct pt B;
+                            struct pt C;
+                            struct pt D;
+                            A.x = segments[i].first.first;
+                            A.y = segments[i].first.second;
+                            B.x = segments[i].second.first;
+                            B.y = segments[i].second.second;
+                            C.x = crossPoint.first;
+                            C.y = crossPoint.second;
+                            D.x = endVector.x;
+                            D.y = endVector.y;
+                            if (intersect2(A, B, C, D))
+                            {
+                                foundWall = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (!foundWall) {
+
+                        break;
+                    }
+                    else {
+                        playerPosX = crossPoint.first;
+                        playerPosY = crossPoint.second;
+
+                    }
+                }
+            }*/
+
+            
+/*std::vector<pt> inters;
+
+int intersect_sphere(Wall wall, pt playerPos, float r) {
+    float EPS = 0.0f;
+    float x1 = wallA.x - playerPos.x;
+    float y1 = wallA.y - playerPos.y;
+    float x2 = wallB.x - playerPos.x;
+    float y2 = wallB.y - playerPos.y;
+    float x3 = 0.0f;
+    float y3 = 0.0f;
+    float a = (y2 - y1);
+    float b = (x1 - x2);
+    float c = ((x2*y1) - (x1*y2));
+    float x0 = -a * c / (a * a + b * b), y0 = -b * c / (a * a + b * b);
+    if (c * c > r * r * (a * a + b * b) + EPS)
+        return 0;
+    else if (abs(c * c - r * r * (a * a + b * b)) < EPS) {
+        struct pt point1;
+        point1.x = x0;
+        point1.y = y0;
+        inters = { point1 };
+        return 1;
+    }
+    else {
+        double d = r * r - c * c / (a * a + b * b);
+        double mult = sqrt(d / (a * a + b * b));
+        double ax, ay, bx, by;
+        ax = x0 + b * mult;
+        bx = x0 - b * mult;
+        ay = y0 - a * mult;
+        by = y0 + a * mult;
+        struct pt point1;
+        point1.x = ax;
+        point1.y = ay;
+        struct pt point2;
+        point2.x = bx;
+        point2.y = by;
+        inters = { point1 , point2 };
+        return 2;
+    }
+}*/
