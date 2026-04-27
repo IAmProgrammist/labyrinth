@@ -1,0 +1,679 @@
+/*Алгоритм заключался в том, чтобы постепено перебирая значения y и x, сравнивая с x или y соответственно определить, пересекается ли график вида y=tga(x-xpos)-ypos, где a - угол, x, y - перебирающиеся значения, xpos, ypos - положение игрока.*/
+#include <SFML/Graphics.hpp>
+#include <vector>
+#include <iostream>
+#include <math.h>
+#include <algorithm>
+
+using namespace std;
+
+int main()
+{
+    //Попал в "текстурки"
+    const std::vector<std::vector<int>> maze =
+    {
+        {1,0,0,0,0,0,0,0,1},
+        {1,0,0,0,0,0,0,0,1},
+        {1,0,0,0,0,0,0,0,1},
+        {1,0,0,0,0,0,0,0,1},
+        {1,0,0,0,0,0,0,0,1},
+        {1,0,0,0,0,0,0,0,1},
+        {1,0,0,0,0,0,0,0,1},
+        {0,0,0,0,0,0,0,0,1}
+        /*{0,0,0,0,0,0,0,0},
+        {0,0,0,0,0,0,0,0},
+        {0,0,0,0,0,0,0,0},
+        {0,0,0,0,0,0,0,0},
+        {0,1,1,1,0,1,0,1},
+        {0,0,0,0,0,0,0,0},
+        {0,0,0,0,0,0,0,0},
+        {0,0,0,0,0,0,0,0}*/
+        /*{1,1,1,1,1,1,1,1},
+        {1,0,0,0,1,0,0,0},
+        {1,0,1,0,1,0,1,0},
+        {1,0,1,0,1,0,1,0},
+        {1,0,1,0,1,0,1,0},
+        {1,0,1,0,1,0,1,0},
+        {1,0,1,0,0,0,1,0},
+        {1,0,1,1,1,1,1,0}*/
+        /*
+        {0,0,0,0,0,0,0,0,1},
+        {0,0,1,1,1,1,0,0,1},
+        {0,0,1,0,0,1,0,0,1},
+        {0,0,1,0,0,1,0,0,1},
+        {0,0,1,0,1,1,0,0,1},
+        {0,0,1,0,0,1,0,0,1},
+        {0,0,1,0,0,1,0,0,1},
+        {0,0,0,0,0,0,0,0,1}
+        */
+    };
+    const int LEVEL_WIDTH = maze[0].size();
+    const int LEVEL_HEIGHT = maze.size();
+    int screenWidth = 800;//app.getSize().x;
+    int screenHeight = 600; //app.getSize().y;
+    int mouseX = sf::Mouse::getPosition().x;
+    float degreeOffset = -1.0f;
+    float playerPosX = -1.87f;
+    float playerPosY = 9.52f;
+    float hitboxThickness = 0.1f;
+    const float PI = 3.14159265358979323846;
+    const float SPEED = 0.001f;
+    const float FOV = 80.0f;
+    bool debugDraw =false;
+    bool debugCanRotate = false;
+    bool debugShowPosAndRot =true;
+
+    // Create the main window
+    sf::RenderWindow app(sf::VideoMode(800, 600), "SFML window");
+    app.setMouseCursorVisible(false);
+    // Start the game loop
+
+    while (app.isOpen())
+
+    {
+
+        // Process events
+        sf::Event event;
+
+        while (app.pollEvent(event))
+        {
+            // Close window : exit
+            if (event.type == sf::Event::Closed)
+            {
+                app.close();
+            }
+            if (event.type == sf::Event::Resized)
+            {
+                // update the view to the new size of the window
+                sf::FloatRect visibleArea(0, 0, event.size.width, event.size.height);
+                app.setView(sf::View(visibleArea));
+                screenHeight = event.size.height;
+                screenWidth = event.size.width;
+            }
+            else if(event.type == sf::Event::KeyPressed)
+            {
+                if(event.key.code == sf::Keyboard::Escape)
+                {
+                    app.close();
+                }
+            }
+        }
+
+        float sinOffset = sin(degreeOffset * (PI / 180.0f));
+        float cosOffset = cos(degreeOffset * (PI / 180.0f));
+        float countedXMove = 0.0f;
+        float countedYMove = 0.0f;
+        if(sf::Keyboard::isKeyPressed(sf::Keyboard::Up))
+        {
+            countedYMove += cosOffset*SPEED;
+            countedXMove += sinOffset*SPEED;
+
+        }
+        if(sf::Keyboard::isKeyPressed(sf::Keyboard::Left))
+        {
+            countedYMove += sinOffset*SPEED;
+            countedXMove -= cosOffset*SPEED;
+        }
+        if(sf::Keyboard::isKeyPressed(sf::Keyboard::Down))
+        {
+            countedYMove -= cosOffset*SPEED;
+            countedXMove -= sinOffset*SPEED;
+        }
+        if(sf::Keyboard::isKeyPressed(sf::Keyboard::Right))
+        {
+            countedYMove -= sinOffset*SPEED;
+            countedXMove += cosOffset*SPEED;
+        }
+
+        float thiccX = 0.0f;
+        float thiccY = 0.0f;
+
+        if(countedXMove > 0){
+            thiccX = hitboxThickness;
+        }
+        if(countedXMove < 0){
+            thiccX= -hitboxThickness;
+        }
+
+        if(countedYMove > 0){
+            thiccY=hitboxThickness;
+        }
+        if(countedYMove < 0) {
+        thiccY = -hitboxThickness;
+        }
+
+        if(playerPosY-countedYMove-thiccY>= 0 && playerPosY-countedYMove-thiccY < LEVEL_HEIGHT && playerPosX+countedXMove+thiccX >= 0 && playerPosX+countedXMove+thiccX < LEVEL_WIDTH)
+        {
+
+            if(!maze[static_cast<int>(playerPosY-countedYMove-thiccY)][static_cast<int>(playerPosX+countedXMove+thiccX)])
+            {
+                playerPosY -= countedYMove;
+                playerPosX += countedXMove;
+            }
+            else if(!maze[static_cast<int>(playerPosY)][static_cast<int>(playerPosX+countedXMove+thiccX)])
+            {
+                playerPosX += countedXMove;
+            }
+            else if(!maze[static_cast<int>(playerPosY-countedYMove-thiccY)][static_cast<int>(playerPosX)])
+            {
+                playerPosY -= countedYMove;
+            }
+
+        }
+        else
+        {
+            playerPosY -= countedYMove;
+            playerPosX += countedXMove;
+        }
+
+        int mouseXNow = sf::Mouse::getPosition().x;
+        if(debugCanRotate){
+        degreeOffset += static_cast<float>(mouseXNow - mouseX)/5.0f;
+        }
+        sf::Mouse::setPosition(sf::Vector2<int>(screenWidth/2, screenHeight/2), app);
+        mouseX = sf::Mouse::getPosition().x;
+
+        // Clear screen
+        if(debugShowPosAndRot){
+            std::cout <<"x: "<< playerPosX <<", y: " << playerPosY <<", degOffset: "<<degreeOffset<<  "\n";
+        }
+        app.clear();
+        int iterations = 0;
+        for(float deg = (180-FOV)/2-degreeOffset; deg < 180 - ((180-FOV)/2)-degreeOffset; deg += FOV/screenWidth)
+        {
+
+            iterations++;
+            float degree = deg;
+            float tang = tan(deg * (PI / 180.0f));
+            while(degree>=360.0f || degree < 0.0f)
+            {
+                if(degree > 0)
+                {
+                    degree -= 360;
+                }
+                else
+                {
+                    degree += 360;
+                }
+            }
+            //?
+            if(degree < 180.0f && degree > 0.0f && playerPosY < 0.0f){
+                continue;
+            }
+            if(degree >= 0.0f && degree < 90.0f)
+            {
+                if(tang < 1.0f)
+                {
+
+                    //first quarter
+                    float startX = playerPosX;
+                    if(-(tang*(floor(playerPosX)-playerPosX)-playerPosY) != static_cast<int>(playerPosY))
+                    {
+                        startX++;
+                    }
+                    bool foundWall = false;
+                    for(int y = static_cast<int>(playerPosY); y >= 0; y--)
+                    {
+                        if(foundWall)
+                        {
+                            break;
+                        }
+                        for(int x = startX; x <=LEVEL_WIDTH; x++)
+                        {
+
+                            float countedY = -(tang*(x-playerPosX)-playerPosY);
+                            if(static_cast<int>(countedY) != y)
+                            {
+                                if(floor(tang) != tang)
+                                {
+                                    if(y-1 >= 0 && y-1 < LEVEL_HEIGHT && x-1 >=0 && x-1 < LEVEL_WIDTH)
+                                    {
+                                        if(maze[y-1][x-1])
+                                        {
+                                            float tmp1 = -(y)/tang + playerPosX + playerPosY/tang;
+                                            float tmp2 = playerPosX;
+                                            float tmp3 = (y);
+                                            float tmp4 = playerPosY;
+                                            float tmpp = (tmp1-tmp2)*(tmp1-tmp2);
+                                            float tmppp = (tmp3-tmp4)*(tmp3-tmp4);
+                                            float tmpppp = tmpp + tmppp;
+                                            tmpppp = sqrt(tmpppp);
+                                            float dist = tmpppp;
+                                            sf::Vertex line[] =
+                                            {
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f - (1.0f / static_cast<float>(dist))))),
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f + (1.0f / static_cast<float>(dist)))))
+                                            };
+                                            float color = std::max(-dist*30 + 255, 0.0f);
+                                            line[0].color=sf::Color(color, 0, 0);
+                                            line[1].color=sf::Color(color, 0, 0);
+                                            app.draw(line, 2, sf::Lines);
+                                            if(debugDraw)
+                                            {
+                                                app.display();
+                                            }
+                                            foundWall = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                                startX = x;
+                                break;
+
+                            }
+                            if(y >= 0 && y < LEVEL_HEIGHT && x >= 0 && x < LEVEL_WIDTH)
+                            {
+                                if( maze[y][x])
+                                {
+                                    foundWall = true;
+                                    float tmp1 = x;
+                                    float tmp2 = playerPosX;
+                                    float tmp3 = countedY;
+                                    float tmp4 = playerPosY;
+                                    float dist = sqrt((tmp1-tmp2)*(tmp1-tmp2) + (tmp3-tmp4)*(tmp3-tmp4));
+                                    sf::Vertex line[] =
+                                    {
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f - (1.0f / static_cast<float>(dist))))),
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f + (1.0f / static_cast<float>(dist)))))
+                                            };
+                                    float color = std::max(-dist*30 + 255, 0.0f);
+                                    line[0].color=sf::Color(color, 0, 0);
+                                            line[1].color=sf::Color(color, 0, 0);
+                                    app.draw(line, 2, sf::Lines);
+                                    if(debugDraw)
+                                    {
+                                        app.display();
+                                    }
+                                    break;
+                                }
+                            }
+                            if(x == LEVEL_WIDTH)
+                            {
+                                foundWall = true;
+                                break;
+                            }
+                        }
+
+                    }
+                }
+                else
+                {
+                    bool foundWall = false;
+                    int startY = playerPosY;
+                    int startX = static_cast<int>(playerPosX);
+                    for(int x = startX; x <= LEVEL_WIDTH; x++)
+                    {
+                        if(foundWall)
+                        {
+                            break;
+                        }
+                        for(int y = startY; y >= 0; y--)
+                        {
+
+                            float countedX = -y/tang + playerPosX + playerPosY/tang;
+                            if(static_cast<int>(countedX) != x)
+                            {
+                                if(floor(tang) != tang)
+                                {
+                                    if(y >= 0 && y <LEVEL_HEIGHT && x >=0 && x < LEVEL_WIDTH)
+                                    {
+                                        if(maze[y][x])
+                                        {
+
+                                            float tmp1 = -(y+1)/tang + playerPosX + playerPosY/tang;
+                                            float tmp2 = playerPosX;
+                                            float tmp3 = (y+1);
+                                            float tmp4 = playerPosY;
+                                            float dist = sqrt((tmp1-tmp2)*(tmp1-tmp2) + (tmp3-tmp4)*(tmp3-tmp4));
+                                            float lineLength = 600.0f / (dist);
+                                            sf::Vertex line[] =
+                                            {
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f - (1.0f / static_cast<float>(dist))))),
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f + (1.0f / static_cast<float>(dist)))))
+                                            };
+                                            float color = std::max(-dist*30 + 255, 0.0f);
+                                            line[0].color=sf::Color(0, color, 0);
+                                            line[1].color=sf::Color(0, color, 0);
+                                            app.draw(line, 2, sf::Lines);
+                                            if(debugDraw)
+                                            {
+                                                app.display();
+                                            }
+                                            foundWall = true;
+                                            break;
+                                        }
+                                    }
+                                    if(y >= 0 && y < LEVEL_HEIGHT && x+1 >=0 && x+1 < LEVEL_WIDTH){
+                                        if(maze[y][x+1])
+                                        {
+                                            float tmp1 = x+1;
+                                            float tmp2 = playerPosX;
+                                            float tmp3 = -(tang*(x+1-playerPosX)-playerPosY);
+                                            float tmp4 = playerPosY;
+                                            float dist = sqrt((tmp1-tmp2)*(tmp1-tmp2) + (tmp3-tmp4)*(tmp3-tmp4));
+                                            float lineLength = 600.0f / (dist);
+                                            sf::Vertex line[] =
+                                            {
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f - (1.0f / static_cast<float>(dist))))),
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f + (1.0f / static_cast<float>(dist)))))
+                                            };
+                                            float color = std::max(-dist*30 + 255, 0.0f);
+                                            line[0].color=sf::Color(0, color, 0);
+                                            line[1].color=sf::Color(0, color, 0);
+                                            app.draw(line, 2, sf::Lines);
+                                            if(debugDraw)
+                                            {
+                                                app.display();
+                                            }
+                                            foundWall = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                                startY = y;
+                                break;
+                            }
+                            if(y >= 0 && y <LEVEL_HEIGHT && x >= 0 && x < LEVEL_WIDTH)
+                            {
+                            /*if(x==0&&playerPosX < 0 && maze[y][x-1]){
+                                foundWall = true;
+                                float tmp1 = 0;
+                                    float tmp2 = playerPosX;
+                                    float tmp3 = (tang*(x-playerPosX) - playerPosX);
+                                    float tmp4 = playerPosY;
+                                    float dist = sqrt((tmp1-tmp2)*(tmp1-tmp2) + (tmp3 - tmp4)*(tmp3-tmp4));
+                                    float lineLength = 600.0f / (dist);
+                                    sf::Vertex line[] =
+                                    {
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f - (1.0f / static_cast<float>(dist))))),
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f + (1.0f / static_cast<float>(dist)))))
+                                            };
+                                    float color = std::max(-dist*30 + 255, 0.0f);
+                                    line[0].color=sf::Color(0, color, 0);
+                                            line[1].color=sf::Color(0, color, 0);
+
+                                    app.draw(line, 2, sf::Lines);
+                                    if(debugDraw)
+                                    {
+                                        app.display();
+                                    }
+                                    break;
+                            }else*/
+                                if( maze[y][x])
+                                {
+                                    foundWall = true;
+                                    float tmp1 = -(y+1)/tang + playerPosX + playerPosY/tang;
+                                    float tmp2 = playerPosX;
+                                    float tmp3 = (y+1);
+                                    float tmp4 = playerPosY;
+                                    float dist = sqrt((tmp1-tmp2)*(tmp1-tmp2) + (tmp3 - tmp4)*(tmp3-tmp4));
+                                    float lineLength = 600.0f / (dist);
+                                    sf::Vertex line[] =
+                                    {
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f - (1.0f / static_cast<float>(dist))))),
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f + (1.0f / static_cast<float>(dist)))))
+                                            };
+                                    float color = std::max(-dist*30 + 255, 0.0f);
+                                    line[0].color=sf::Color(0, color, 0);
+                                            line[1].color=sf::Color(0, color, 0);
+
+                                    app.draw(line, 2, sf::Lines);
+                                    if(debugDraw)
+                                    {
+                                        app.display();
+                                    }
+                                    break;
+                                }
+                            }
+                            if(y == 0)
+                            {
+                                foundWall = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            else if(degree >= 90.0f && degree < 180.0f )
+            {
+                //second quarter
+                if(tang > -1.0f)
+                {
+                    //first quarter
+                    float startX = playerPosX-1;
+                    bool foundWall = false;
+                    float startY = playerPosY;
+                    if(floor(playerPosY) != playerPosY)
+                    {
+                        startY++;
+                    }
+                    if(floor(playerPosX) != playerPosX)
+                    {
+                        startX++;
+                    }
+                    for(int y = static_cast<int>(startY)-1; y >= 0; y--)
+                    {
+                        if(foundWall)
+                        {
+                            break;
+                        }
+                        for(int x = startX; x >= 0; x--)
+                        {
+
+                            float countedY = -(tang*(x-playerPosX)-playerPosY);
+                            if(static_cast<int>(countedY) != y)
+                            {
+                                if(floor(tang) != tang)
+                                {
+                                    if(y >= 0 && y < LEVEL_HEIGHT && x >=0 && x < LEVEL_WIDTH)
+                                    {
+                                        if(maze[y][x])
+                                        {
+                                            float tmp1 = x+1;
+                                            float tmp2 = playerPosX;
+                                            float tmp3 = -(tang*((x+1)-playerPosX)-playerPosY);
+                                            float tmp4 = playerPosY;
+                                            float tmpp = (tmp1-tmp2)*(tmp1-tmp2);
+                                            float tmppp = (tmp3-tmp4)*(tmp3-tmp4);
+                                            float tmpppp = tmpp + tmppp;
+                                            tmpppp = sqrt(tmpppp);
+                                            float dist = tmpppp;
+                                            float lineLength = 600.0f / (dist);
+                                            sf::Vertex line[] =
+                                            {
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f - (1.0f / static_cast<float>(dist))))),
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f + (1.0f / static_cast<float>(dist)))))
+                                            };
+                                            float color = std::max(-dist*30 + 255, 0.0f);
+                                            line[0].color=sf::Color(0,0, color);
+                                    line[1].color=sf::Color(0,0, color);
+                                            app.draw(line, 2, sf::Lines);
+                                            if(debugDraw)
+                                            {
+                                                app.display();
+                                            }
+                                            foundWall = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                                startX = x;
+                                break;
+
+                            }
+                            if(y >= 0 && y < LEVEL_HEIGHT && x >= 0 && x < LEVEL_WIDTH)
+                            {
+
+                                if( maze[y][x])
+                                {
+                                    foundWall = true;
+                                    float tmp1 = -(y+1)/tang + playerPosX + playerPosY/tang;;
+                                    float tmp2 = playerPosX;
+                                    float tmp3 = y+1;
+                                    float tmp4 = playerPosY;
+                                    float tmpp = -(tang*((x+1)-playerPosX)-playerPosY);
+                                    if(static_cast<int>(y) == static_cast<int>(tmpp))
+                                    {
+                                        tmp1 = x+1;
+                                        tmp3 = -(tang*((x+1)-playerPosX)-playerPosY);
+                                    }
+                                    float dist = sqrt((tmp1-tmp2)*(tmp1-tmp2) + (tmp3-tmp4)*(tmp3-tmp4));
+                                    float lineLength = 600.0f / (dist);
+                                    sf::Vertex line[] =
+                                    {
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f - (1.0f / static_cast<float>(dist))))),
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f + (1.0f / static_cast<float>(dist)))))
+                                            };
+                                    float color = std::max(-dist*30 + 255, 0.0f);
+                                    line[0].color=sf::Color(0,0, color);
+                                    line[1].color=sf::Color(0,0, color);
+                                    app.draw(line, 2, sf::Lines);
+                                    if(debugDraw)
+                                    {
+                                        app.display();
+                                    }
+                                    break;
+                                }
+                            }
+                            if(x == 0) //TODO: move this or delete
+                            {
+                                foundWall = true;
+                                break;
+                            }
+                        }
+
+                    }
+                }
+                else
+                {
+                    bool foundWall = false;
+                    int startY = playerPosY;
+                    for(int x = static_cast<int>(playerPosX); x >= 0; x--)
+                    {
+                        if(foundWall)
+                        {
+                            break;
+                        }
+                        for(int y = startY; y >= 0; y--)
+                        {
+
+                            float countedX = -y/tang + playerPosX + playerPosY/tang;
+                            if(static_cast<int>(countedX) != x)
+                            {
+                                if(floor(tang) != tang)
+                                {
+                                    if(y >= 0 && y < LEVEL_HEIGHT && x >=0 && x < LEVEL_WIDTH)
+                                    {
+                                        if(maze[y][x])
+                                        {
+                                            float tmp1 = -(y+1)/tang + playerPosX + playerPosY/tang;
+                                            float tmp2 = playerPosX;
+                                            float tmp3 = (y+1);
+                                            float tmp4 = playerPosY;
+                                            float dist = sqrt((tmp1-tmp2)*(tmp1-tmp2) + (tmp3-tmp4)*(tmp3-tmp4));
+                                            float lineLength = 600.0f / (dist);
+                                            sf::Vertex line[] =
+                                            {
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f - (1.0f / static_cast<float>(dist))))),
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f + (1.0f / static_cast<float>(dist)))))
+                                            };
+                                            float color = std::max(-dist*30 + 255, 0.0f);
+                                            line[0].color=sf::Color(0, color, color);
+                                            line[1].color=sf::Color(0, color, color);
+                                            app.draw(line, 2, sf::Lines);
+                                            if(debugDraw)
+                                            {
+                                                app.display();
+                                            }
+                                            foundWall = true;
+                                            break;
+                                        }
+                                        }
+                                        if(y >= 0 && y < LEVEL_HEIGHT && x-1 >=0 && x-1 < LEVEL_WIDTH){
+                                        if(maze[y][x-1])
+                                        {
+                                            float tmp1 = x;
+                                            float tmp2 = playerPosX;
+                                            float tmp3 = -(tang*(x-playerPosX)-playerPosY);
+                                            float tmp4 = playerPosY;
+                                            float dist = sqrt((tmp1-tmp2)*(tmp1-tmp2) + (tmp3-tmp4)*(tmp3-tmp4));
+                                            float lineLength = 600.0f / (dist);
+                                            sf::Vertex line[] =
+                                            {
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f - (1.0f / static_cast<float>(dist))))),
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f + (1.0f / static_cast<float>(dist)))))
+                                            };
+                                            float color = std::max(-dist*30 + 255, 0.0f);
+                                            line[0].color=sf::Color(0, color, color);
+                                            line[1].color=sf::Color(0, color, color);
+                                            app.draw(line, 2, sf::Lines);
+                                            if(debugDraw)
+                                            {
+                                                app.display();
+                                            }
+                                            foundWall = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                                startY = y;
+                                break;
+                            }
+                            if(y >= 0 && y < LEVEL_HEIGHT && x >= 0 && x < LEVEL_WIDTH)
+                            {
+                                if( maze[y][x])
+                                {
+                                    //got from left border! yikes!!!
+                                    foundWall = true;
+                                    float tmp1 = -(y+1)/tang + playerPosX + playerPosY/tang;
+                                    float tmp2 = playerPosX;
+                                    float tmp3 = (y+1);
+                                    float tmp4 = playerPosY;
+                                    float dist = sqrt((tmp1-tmp2)*(tmp1-tmp2) + (tmp3 - tmp4)*(tmp3-tmp4));
+                                    float lineLength = 600.0f / (dist);
+                                    sf::Vertex line[] =
+                                    {
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f - (1.0f / static_cast<float>(dist))))),
+                                                sf::Vertex(sf::Vector2f(screenWidth - iterations, (static_cast<float>(screenHeight)/2)*(1.0f + (1.0f / static_cast<float>(dist)))))
+                                            };
+                                    float color = std::max(-dist*30 + 255, 0.0f);
+                                    line[0].color=sf::Color(0, color, color);
+                                            line[1].color=sf::Color(0, color, color);
+                                    app.draw(line, 2, sf::Lines);
+                                    if(debugDraw)
+                                    {
+                                        app.display();
+                                    }
+                                    break;
+                                }
+                            }
+                            if(y <= 0)
+                            {
+                                foundWall = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            else if(degree >= 180.0f && degree < 270.0f)
+            {
+                //tghird quarter
+            }
+            else
+            {
+                //fourth quarter(i want to believe in this)
+            }
+
+
+        }
+
+
+        // Update the window
+        app.display();
+    }
+
+    return EXIT_SUCCESS;
+}
+

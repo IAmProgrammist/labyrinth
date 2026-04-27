@@ -1,0 +1,470 @@
+#include <SFML/Graphics.hpp>
+#include <vector>
+#include <iostream>
+#include <math.h>
+#include <algorithm>
+#include <limits>
+#include <ctime>
+#include <chrono>
+
+using namespace std;
+
+const float PI = 3.14159265358979323846;
+
+struct pt
+{
+    float x, y;
+};
+
+bool intersect(pt a, pt b, pt c, pt d)
+{
+    float x1 = a.x;
+    float y1 = a.y;
+    float x2 = b.x;
+    float y2 = b.y;
+    float x3 = c.x;
+    float y3 = c.y;
+    float x4 = d.x;
+    float y4 = d.y;
+    if (x2 != x1 && x3 != x4)
+    {
+        bool cond1 =
+            ((y4 > (((y1 - y2) * x4 + (x1 * y2 - x2 * y1)) / (-(x2 - x1))))
+                &&
+                (y3 < (((y1 - y2)* x3 + (x1 * y2 - x2 * y1)) / (-(x2 - x1)))))
+            ||
+            ((y4 < (((y1 - y2)* x4 + (x1 * y2 - x2 * y1)) / (-(x2 - x1))))
+                &&
+                (y3 > (((y1 - y2) * x3 + (x1 * y2 - x2 * y1)) / (-(x2 - x1)))));
+        bool cond2 =
+            ((y1 > (((y3 - y4) * x1 + (x3 * y4 - x4 * y3)) / (-(x4 - x3))))
+                &&
+                (y2 < (((y3 - y4)* x2 + (x3 * y4 - x4 * y3)) / (-(x4 - x3)))))
+            ||
+            ((y1 < (((y3 - y4)* x1 + (x3 * y4 - x4 * y3)) / (-(x4 - x3))))
+                &&
+                (y2 > (((y3 - y4) * x2 + (x3 * y4 - x4 * y3)) / (-(x4 - x3)))));
+        return cond1 && cond2;
+    }
+    else if (x2 == x1 && x3 != x4)
+    {
+        bool cond1 = ((x3 > x2) && (x4 < x2)) || ((x3 < x2) && (x4 > x2));
+        bool cond2 =
+            ((y1 > (((y3 - y4) * x1 + (x3 * y4 - x4 * y3)) / (-(x4 - x3))))
+                &&
+                (y2 < (((y3 - y4) * x2 + (x3 * y4 - x4 * y3)) / (-(x4 - x3)))))
+            ||
+            ((y1 < (((y3 - y4) * x1 + (x3 * y4 - x4 * y3)) / (-(x4 - x3))))
+                &&
+                (y2 > (((y3 - y4) * x2 + (x3 * y4 - x4 * y3)) / (-(x4 - x3)))));
+        return cond1 && cond2;
+    }
+    else if (x2 != x1 && x3 == x4)
+    {
+        bool cond1 =
+            ((y4 > (((y1 - y2) * x4 + (x1 * y2 - x2 * y1)) / (-(x2 - x1))))
+                &&
+                (y3 < (((y1 - y2) * x3 + (x1 * y2 - x2 * y1)) / (-(x2 - x1)))))
+            ||
+            ((y4 < (((y1 - y2) * x4 + (x1 * y2 - x2 * y1)) / (-(x2 - x1))))
+                &&
+                (y3 > (((y1 - y2) * x3 + (x1 * y2 - x2 * y1)) / (-(x2 - x1)))));
+        bool cond2 = ((x1 > x4) && (x2 < x4)) || ((x1 < x4) && (x2 > x4));
+        return cond1 && cond2;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+//works sus
+float getAngleBetweenVectors(std::pair<float, float> A, std::pair<float, float> B)
+{
+    return acos((A.first * B.first + A.second * B.second) / ((sqrt(A.first * A.first + A.second * A.second)) * (sqrt(B.first * B.first + B.second * B.second))));
+}
+
+std::pair<float, float> crossVector(std::pair<float, float> wallB, std::pair<float, float> wallC, std::pair<float, float> player, std::pair<float, float> playerFar)
+{
+    //First method:
+    /*float degreeMPB = getAngleBetweenVectors(std::pair<float,float>(wallB.first - player.first, wallB.second-player.second), std::pair<float,float>(playerFar.first - player.first, playerFar.second - player.second));
+    float degreeCBP = getAngleBetweenVectors(std::pair<float,float>(player.first - wallB.first, player.second-wallB.second), std::pair<float,float>(wallC.first - wallB.first, wallC.second - wallB.second));
+    float degreePOB = PI - degreeMPB-degreeCBP;
+    float dist = sqrt((player.first-wallB.first)*(player.first-wallB.first) + (player.second-wallB.second)*(player.second-wallB.second));
+    return (dist * sin(degreeCBP)) / sin(degreePOB);*/
+
+    //Second method:
+    float A1 = (wallB.second - wallC.second);
+    float B1 = (wallC.first - wallB.first);
+    float tmpDiv = 0.0f;
+    tmpDiv = wallB.first * wallC.second;
+    float tmpDiv2 = wallC.second * wallB.first;
+    float C1 = ((wallB.first * wallC.second) - (wallC.first * wallB.second));
+    float A2 = (player.second - playerFar.second);
+    float B2 = (playerFar.first - player.first);
+    float C2 = (player.first * playerFar.second - playerFar.first * player.second);
+    float x = 0.0f;
+    float y = 0.0f;
+    if (B1 != 0)
+    {
+        x = (B1 * C2 - B2 * C1) / (B2 * A1 - B1 * A2);
+        y = -(A1 * x + C1) / B1;
+    }
+    else if (A1 != 0)
+    {
+        x = -(C1 / A1);
+        y = (A2 * C1 - A1 * C2) / (A1 * B2);
+    }
+    return std::pair<float, float>(x, y);
+}
+
+int main()
+{
+    unsigned __int64 renderTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();;
+    int screenWidth = 800;//app.getSize().x;
+    int screenHeight = 600; //app.getSize().y;
+    int mouseX = sf::Mouse::getPosition().x;
+    float MAX_DISTANCE = 48.0f;
+    float degreeOffset = 0.0f;
+    float playerPosX = 4.0f;
+    float playerPosY = 7.0f;
+    float hitboxThickness = 0.1f;
+    const float SPEED_PER_MILLISECOND = 1000.0f;
+    const float FOV = 60.0f;
+    const float HITBOX = 0.0001f;
+    bool debugDraw = false;
+    bool debugCanRotate = true;
+    bool debugShowPosAndRot = false;
+
+    std::vector<std::pair<std::pair<float, float>, std::pair<float, float>>> segments =
+    {
+        std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(0.0f,2.0f),std::pair<float,float>(0.0f,6.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(0.0f,6.0f),std::pair<float,float>(2.0f,8.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(2.0f,8.0f),std::pair<float,float>(6.0f,8.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(6.0f,8.0f),std::pair<float,float>(8.0f,6.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(8.0f,6.0f),std::pair<float,float>(8.0f,2.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(8.0f,2.0f),std::pair<float,float>(6.0f,0.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(6.0f,0.0f),std::pair<float,float>(2.0f,0.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(2.0f,0.0f),std::pair<float,float>(0.0f,2.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(2.0f,1.0f),std::pair<float,float>(2.0f,2.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(2.0f,2.0f),std::pair<float,float>(3.0f,1.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(3.0f,1.0f),std::pair<float,float>(2.0f,1.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(1.0f,3.0f),std::pair<float,float>(3.0f,7.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(3.0f,7.0f),std::pair<float,float>(3.0f,4.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(3.0f,4.0f),std::pair<float,float>(1.0f,3.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(5.0f,7.0f),std::pair<float,float>(6.0f,7.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(6.0f,7.0f),std::pair<float,float>(6.0f,6.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(6.0f,6.0f),std::pair<float,float>(5.0f,7.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(5.0f,1.0f),std::pair<float,float>(5.0f,4.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(5.0f,4.0f),std::pair<float,float>(7.0f,5.0f)),
+                std::pair<std::pair<float,float>,std::pair<float,float>>(std::pair<float,float>(7.0f,5.0f),std::pair<float,float>(5.0f,1.0f)),
+    };
+    // Create the main window
+    sf::RenderWindow app(sf::VideoMode(800, 600), "SFML window");
+    app.setMouseCursorVisible(false);
+    // Start the game loop
+
+    while (app.isOpen())
+
+    {
+        long now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count()-renderTime;
+        float SPEED = now / SPEED_PER_MILLISECOND ;
+        renderTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+        // Process events
+        sf::Event event;
+
+        while (app.pollEvent(event))
+        {
+            // Close window : exit
+            if (event.type == sf::Event::Closed)
+            {
+                app.close();
+            }
+            if (event.type == sf::Event::Resized)
+            {
+                // update the view to the new size of the window
+                sf::FloatRect visibleArea(0, 0, event.size.width, event.size.height);
+                app.setView(sf::View(visibleArea));
+                screenHeight = event.size.height;
+                screenWidth = event.size.width;
+            }
+            else if (event.type == sf::Event::KeyPressed)
+            {
+                if (event.key.code == sf::Keyboard::Escape)
+                {
+                    app.close();
+                }
+            }
+        }
+
+        float sinOffset = sin(degreeOffset * (PI / 180.0f));
+        float cosOffset = cos(degreeOffset * (PI / 180.0f));
+        struct pt start;
+        struct pt endVector;
+        start.x = playerPosX;
+        start.y = playerPosY;
+        endVector.x = playerPosX;
+        endVector.y = playerPosY;
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Up))
+        {
+            endVector.y += cosOffset * SPEED;
+            endVector.x += sinOffset * SPEED;
+
+        }
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left))
+        {
+            endVector.y += sinOffset * SPEED;
+            endVector.x -= cosOffset * SPEED;
+        }
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Down))
+        {
+            endVector.y -= cosOffset * SPEED;
+            endVector.x -= sinOffset * SPEED;
+        }
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Right))
+        {
+            endVector.y -= sinOffset * SPEED;
+            endVector.x += cosOffset * SPEED;
+        }
+        if (endVector.x == playerPosX && endVector.y == playerPosY)
+        {
+        }
+        else
+        {
+            while (true) {
+                bool foundWall = false;
+                std::pair<std::pair<float, float>, std::pair<float, float>> wall;
+                float distMin = std::numeric_limits<float>::max();
+                std::pair<float, float> crossPoint;
+                for (int i = 0; i < segments.size(); i++)
+                {
+                    struct pt A;
+                    struct pt B;
+                    struct pt C;
+                    struct pt D;
+                    A.x = segments[i].first.first;
+                    A.y = segments[i].first.second;
+                    B.x = segments[i].second.first;
+                    B.y = segments[i].second.second;
+                    C.x = playerPosX;
+                    C.y = playerPosY;
+                    D.x = endVector.x;
+                    D.y = endVector.y;
+                    if (intersect(A, B, C, D))
+                    {
+                        foundWall = true;
+                        std::pair<float, float> cross = crossVector(segments[i].first, segments[i].second, std::pair<float, float>(playerPosX, playerPosY), std::pair<float, float>(endVector.x, endVector.y));
+                        float dist = sqrt((playerPosX - cross.first) * (playerPosX - cross.first) + (playerPosY - cross.second) * (playerPosY - cross.second));
+                        if (dist < distMin)
+                        {
+                            wall = segments[i];
+                            crossPoint = cross;
+                            distMin = dist;
+                        }
+                    }
+                }
+                if (foundWall)
+                {
+                    if (wall.second.first - wall.first.first == 0) {
+                        if (playerPosX > wall.first.first) {
+                            endVector.x = wall.first.first + HITBOX;
+                        }
+                        else {
+                            endVector.x = wall.first.first - HITBOX;
+                        }
+                    }
+                    else if (wall.second.second - wall.first.second == 0) {
+                        if (playerPosY > wall.second.second) {
+                            endVector.y = wall.second.second + HITBOX;
+                        }
+                        else {
+                            endVector.y = wall.second.second - HITBOX;
+                        }
+                    }
+                    else {
+                        if (-((wall.first.second - wall.second.second) / (wall.second.first - wall.first.first)) > 0) {
+                            //for k > 0 dont know why but this sh*t works lol 
+                            float preCount = (-(wall.first.second - wall.second.second) * playerPosX - (wall.first.first * wall.second.second - wall.second.first * wall.first.second)) / (wall.second.first - wall.first.first);
+                            if (playerPosY < preCount) {
+                                wall.first.first += HITBOX;
+                                wall.first.second -= HITBOX;
+                                wall.second.first += HITBOX;
+                                wall.second.second -= HITBOX;
+                            }
+                            else {
+                                wall.first.first -= HITBOX;
+                                wall.first.second += HITBOX;
+                                wall.second.first -= HITBOX;
+                                wall.second.second += HITBOX;
+                            }
+                        }
+                        else {
+                            float preCount = (-(wall.first.second - wall.second.second) * playerPosX - (wall.first.first * wall.second.second - wall.second.first * wall.first.second)) / (wall.second.first - wall.first.first);
+                            if (playerPosY < preCount) {
+                                wall.first.first -= HITBOX;
+                                wall.first.second -= HITBOX;
+                                wall.second.first -= HITBOX;
+                                wall.second.second -= HITBOX;
+                            }
+                            else {
+                                wall.first.first += HITBOX;
+                                wall.first.second += HITBOX;
+                                wall.second.first += HITBOX;
+                                wall.second.second += HITBOX;
+                            }
+                        }
+                        float AA = wall.first.second - wall.second.second;
+                        float BB = wall.second.first - wall.first.first;
+                        float CC = wall.first.first * wall.second.second - wall.second.first * wall.first.second;
+                        std::pair<float, float> vec(1.0f, (-AA / BB));
+                        float k1 = -1 / vec.second;
+                        float b = -k1 * endVector.x + endVector.y;
+                        float xAns = (-BB * b - CC) / (BB * k1 + AA);
+                        float yAns = k1 * xAns + b;
+                        xAns = xAns - 1 + 1;
+                        endVector.x = xAns;
+                        endVector.y = yAns;
+                    }
+                    foundWall = false;
+
+
+                    for (int i = 0; i < segments.size(); i++)
+                    {
+                        struct pt A;
+                        struct pt B;
+                        struct pt C;
+                        struct pt D;
+                        A.x = segments[i].first.first;
+                        A.y = segments[i].first.second;
+                        B.x = segments[i].second.first;
+                        B.y = segments[i].second.second;
+                        C.x = crossPoint.first;
+                        C.y = crossPoint.second;
+                        D.x = endVector.x;
+                        D.y = endVector.y;
+                        if (intersect(A, B, C, D))
+                        {
+                            foundWall = true;
+                            break;
+                        }
+                    }
+
+                   
+
+
+                }
+                if (!foundWall) {
+                    break;
+                }
+                else {
+                    playerPosX = crossPoint.first;
+                    playerPosY = crossPoint.second;
+                }
+            }
+        }
+        playerPosY = endVector.y;
+        playerPosX = endVector.x;
+        int mouseXNow = sf::Mouse::getPosition().x;
+        if (debugCanRotate)
+        {
+            degreeOffset += static_cast<float>(mouseXNow - mouseX) / 5.0f;
+        }
+        sf::Mouse::setPosition(sf::Vector2<int>(screenWidth / 2, screenHeight / 2), app);
+        mouseX = sf::Mouse::getPosition().x;
+
+        // Clear screen
+        if (debugShowPosAndRot)
+        {
+            std::cout << "x: " << playerPosX << ", y: " << playerPosY << ", degOffset: " << degreeOffset << "\n";
+        }
+        app.clear();
+        int iterations = 0;
+        float degFisheyeCorrection = (180 - FOV) / 2;
+        for (float deg = (180 - FOV) / 2 - degreeOffset; deg < 180 - ((180 - FOV) / 2) - degreeOffset; deg += FOV / screenWidth)
+        {
+            iterations++;
+            float degree = deg;
+            float tang = tan(deg * (PI / 180.0f));
+            float cosin = cos(deg * (PI / 180.0f));
+            float cosinFish = cos(degFisheyeCorrection * (PI / 180.0f));
+            while (degree >= 360.0f || degree < 0.0f)
+            {
+                if (degree > 0)
+                {
+                    degree -= 360;
+                }
+                else
+                {
+                    degree += 360;
+                }
+            }
+            float farX = cosin * MAX_DISTANCE + playerPosX;
+            float farY = (tang * (farX - playerPosX)) + playerPosY;
+            float dist = std::numeric_limits<float>::max();
+            for (int i = 0; i < segments.size(); i++)
+            {
+                std::pair<float, float> player(playerPosX, playerPosY);
+                std::pair<float, float> playerFar(farX, farY);
+                struct pt A;
+                struct pt B;
+                struct pt C;
+                struct pt D;
+                A.x = player.first;
+                A.y = player.second;
+                B.x = playerFar.first;
+                B.y = playerFar.second;
+                C.x = segments[i].first.first;
+                C.y = segments[i].first.second;
+                D.x = segments[i].second.first;
+                D.y = segments[i].second.second;
+                if (intersect(A, B, C, D))
+                {
+                    std::pair<float, float> distVector = crossVector(segments[i].first, segments[i].second, player, playerFar);
+                    float distC = sqrt((playerPosX - distVector.first) * (playerPosX - distVector.first) + (playerPosY - distVector.second) * (playerPosY - distVector.second));
+                    if (distC < dist)
+                    {
+                        dist = distC;
+                    }
+
+                }
+            }
+            //counting fix (?)
+            float expected = screenHeight;
+            float tangCorr = tan(degFisheyeCorrection * (PI / 180.0f));
+            float corrDist = sqrt(1 + ((1.0f) / (tangCorr)) * ((1.0f) / (tangCorr)));
+            float fixLineHeight = ((static_cast<float>(screenHeight) / 2) * (1.0f + (1.0f / static_cast<float>(corrDist)))) -
+                ((static_cast<float>(screenHeight) / 2) * (1.0f - (1.0f / static_cast<float>(corrDist))));
+            float fix = fixLineHeight / expected;
+
+            dist = dist * fix;
+
+            int lineHeight =
+                ((static_cast<float>(screenHeight) / 2) * (1.0f + (1.0f / static_cast<float>(dist)))) -
+                ((static_cast<float>(screenHeight) / 2) * (1.0f - (1.0f / static_cast<float>(dist))));
+
+            sf::Vertex line[] =
+            {
+                sf::Vertex(sf::Vector2f(screenWidth - iterations, (screenHeight - lineHeight) / 2)),
+                sf::Vertex(sf::Vector2f(screenWidth - iterations, (screenHeight - lineHeight) / 2 + lineHeight))
+            };
+            float color = std::max(-dist * 30 + 255, 0.0f);
+            line[0].color = sf::Color(color, color, color);
+            line[1].color = sf::Color(color, color, color);
+            app.draw(line, 2, sf::Lines);
+            if (debugDraw)
+            {
+                app.display();
+            }
+            degFisheyeCorrection += FOV / screenWidth;
+            //foundWall = true;
+        }
+
+
+        // Update the window
+        app.display();
+    }
+
+
+
+    return EXIT_SUCCESS;
+}
